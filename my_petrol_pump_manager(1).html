@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b32">
+<title>My Petrol Pump Manager</title>
+<style>
+:root{--green:#123b32;--mint:#e8f3ee;--bg:#f4f7f5;--ink:#17231f;--muted:#65736d;--line:#dce5df;--white:#fff;--red:#a52e2e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:3}
+header h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:#d5e7df;font-size:12px}
+nav{display:flex;gap:7px;overflow:auto;padding:10px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:68px;z-index:2}
+nav button{white-space:nowrap;border:0;background:#edf2ef;color:var(--green);padding:9px 12px;border-radius:20px;font-weight:650}
+nav button.active{background:var(--green);color:white}
+main{max-width:900px;margin:auto;padding:14px}
+.panel{display:none}.panel.active{display:block}
+h2{font-size:18px;margin:8px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card,.box{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:11px}
+.metric small{color:var(--muted);display:block}.metric strong{font-size:21px;display:block;margin-top:4px}
+label{display:block;font-size:13px;font-weight:650;margin:9px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd8d0;border-radius:9px;background:#fff;font:inherit;color:var(--ink)}
+button.primary{background:var(--green);color:#fff;border:0;border-radius:9px;padding:12px 15px;font-weight:700;margin-top:12px;width:100%}
+button.secondary{background:var(--mint);color:var(--green);border:0;border-radius:8px;padding:9px 11px;font-weight:650}
+button.danger{background:#faeaea;color:var(--red);border:0;border-radius:8px;padding:9px 11px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.muted{color:var(--muted);font-size:12px}.pill{display:inline-block;background:var(--mint);color:var(--green);padding:3px 8px;border-radius:20px;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:white}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:650}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.notice{background:#fff8df;border:1px solid #eadba5;border-radius:10px;padding:10px;font-size:12px;line-height:1.45;margin:10px 0}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+</style></head>
+<body>
+<header><h1>⛽ My Petrol Pump Manager</h1><p>4-nozzle daily management · Offline on this device</p></header>
+<nav id="nav">
+<button class="active" data-tab="home">Dashboard</button><button data-tab="sale">Nozzle sale</button><button data-tab="stock">Tank stock</button><button data-tab="credit">Udhar</button><button data-tab="expense">Expenses</button><button data-tab="staff">Staff</button><button data-tab="reports">Reports</button><button data-tab="settings">Settings & backup</button>
+</nav>
+<main>
+<section id="home" class="panel active">
+<h2>Today's overview</h2>
+<div class="grid">
+<div class="card metric"><small>Fuel sale (PKR)</small><strong id="mSale">0</strong></div>
+<div class="card metric"><small>Litres sold</small><strong id="mLitres">0</strong></div>
+<div class="card metric"><small>Expenses (PKR)</small><strong id="mExpense">0</strong></div>
+<div class="card metric"><small>Udhar outstanding</small><strong id="mCredit">0</strong></div>
+</div>
+<div class="card"><b>Quick note</b><p class="muted">Enter each nozzle's opening and closing meter reading in Nozzle sale. Rates and nozzle fuel types can be changed in Settings.</p></div>
+<div class="card"><b>Recent nozzle entries</b><div id="recent" class="muted">No entries yet.</div></div>
+<div class="notice">Important: This starter app saves data only in this browser on this phone. Export a backup regularly. It is not connected to a fuel dispenser or accounting system, so verify readings and cash before relying on reports.</div>
+</section>
+
+<section id="sale" class="panel">
+<h2>Record nozzle sale</h2><div class="box">
+<label>Date</label><input type="date" id="saleDate">
+<label>Nozzle</label><select id="nozzle"></select>
+<div class="row"><div><label>Opening meter</label><input id="opening" type="number" min="0" step="0.001" placeholder="e.g. 12500.000"></div><div><label>Closing meter</label><input id="closing" type="number" min="0" step="0.001" placeholder="e.g. 12600.000"></div></div>
+<div class="row"><div><label>Rate per litre (PKR)</label><input id="rate" type="number" min="0" step="0.01"></div><div><label>Litres sold</label><input id="litres" readonly></div></div>
+<label>Notes (optional)</label><input id="saleNote" placeholder="Shift / attendant / note">
+<div id="salePreview" class="muted">Enter readings to calculate sale.</div>
+<button class="primary" id="saveSale">Save nozzle sale</button></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Nozzle</th><th>Litres</th><th>Amount</th></tr></thead><tbody id="saleRows"></tbody></table></div>
+</section>
+
+<section id="stock" class="panel">
+<h2>Tank stock</h2><div class="box">
+<label>Fuel type</label><select id="stockFuel"><option>Petrol</option><option>Diesel</option></select>
+<div class="row"><div><label>Tank opening / current stock (L)</label><input id="stockOpening" type="number" min="0" step=".01"></div><div><label>Received delivery (L)</label><input id="stockIn" type="number" min="0" step=".01" value="0"></div></div>
+<label>Physical dip / closing stock (L)</label><input id="stockClosing" type="number" min="0" step=".01">
+<label>Notes / delivery reference</label><input id="stockNote">
+<button class="primary" id="saveStock">Save stock record</button></div>
+<div class="grid"><div class="card metric"><small>Latest petrol stock</small><strong id="petrolStock">—</strong></div><div class="card metric"><small>Latest diesel stock</small><strong id="dieselStock">—</strong></div></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Fuel</th><th>Opening</th><th>In</th><th>Closing</th></tr></thead><tbody id="stockRows"></tbody></table></div>
+</section>
+
+<section id="credit" class="panel">
+<h2>Customer udhar ledger</h2><div class="box">
+<label>Customer name</label><input id="custName" placeholder="Customer / company">
+<div class="row"><div><label>Transaction type</label><select id="creditType"><option value="udhar">New udhar</option><option value="payment">Payment received</option></select></div><div><label>Amount (PKR)</label><input id="creditAmount" type="number" min="0" step=".01"></div></div>
+<label>Details</label><input id="creditNote" placeholder="Fuel / receipt / reference">
+<button class="primary" id="saveCredit">Save ledger entry</button></div>
+<div class="card"><b>Customer balances</b><div id="balances" class="muted">No customer entries yet.</div></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Type</th><th>Amount</th></tr></thead><tbody id="creditRows"></tbody></table></div>
+</section>
+
+<section id="expense" class="panel">
+<h2>Daily expenses</h2><div class="box">
+<label>Date</label><input type="date" id="expenseDate">
+<div class="row"><div><label>Category</label><select id="expenseCategory"><option>Electricity</option><option>Staff / wages</option><option>Transport</option><option>Maintenance</option><option>Bank charges</option><option>Other</option></select></div><div><label>Amount (PKR)</label><input id="expenseAmount" type="number" min="0" step=".01"></div></div>
+<label>Description</label><input id="expenseNote" placeholder="Expense detail">
+<button class="primary" id="saveExpense">Save expense</button></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th>Category</th><th>Details</th><th>Amount</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
+</section>
+
+<section id="staff" class="panel">
+<h2>Staff & salary record</h2><div class="box">
+<label>Staff name</label><input id="staffName" placeholder="Employee name">
+<div class="row"><div><label>Monthly salary (PKR)</label><input id="staffSalary" type="number" min="0" step=".01"></div><div><label>Payment date</label><input id="salaryDate" type="date"></div></div>
+<label>Salary paid now (PKR)</label><input id="salaryPaid" type="number" min="0" step=".01" value="0">
+<button class="primary" id="saveStaff">Save staff / salary</button></div>
+<div class="tablewrap"><table><thead><tr><th>Staff</th><th>Monthly salary</th><th>Paid</th><th>Last payment</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+</section>
+
+<section id="reports" class="panel">
+<h2>Reports</h2><div class="box">
+<label>From date</label><input type="date" id="fromDate">
+<label>To date</label><input type="date" id="toDate">
+<button class="primary" id="runReport">Calculate report</button>
+<div id="reportOut" class="muted" style="margin-top:12px">Choose dates and calculate.</div>
+</div>
+<div class="notice">This is a cash-flow summary, not audited net profit. True profit needs purchase cost, stock valuation, shrinkage, taxes, commissions and other adjustments.</div>
+</section>
+
+<section id="settings" class="panel">
+<h2>Settings & backup</h2><div class="box">
+<p class="muted">Set fuel type and selling rate for each nozzle. Update rates whenever the pump price changes.</p>
+<div id="nozzleSettings"></div><button class="primary" id="saveSettings">Save nozzle settings</button></div>
+<div class="box"><b>Backup and restore</b><p class="muted">Export a JSON backup and keep it somewhere safe. Restore only a backup you trust.</p>
+<div class="actions"><button class="secondary" id="exportBtn">Export backup</button><button class="secondary" id="importBtn">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+</div>
+<div class="box"><b>Data safety</b><p class="muted">Data stays in this browser's local storage. Clearing browser data, uninstalling/resetting the phone, or changing browsers may erase it. Keep backups. This app has no user accounts, cloud sync, tax calculations, or pump-machine integration.</p><button class="danger" id="clearBtn">Delete all app data</button></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+const fresh=()=>({settings:[{fuel:'Petrol',rate:0},{fuel:'Petrol',rate:0},{fuel:'Diesel',rate:0},{fuel:'Diesel',rate:0}],sales:[],stocks:[],credits:[],expenses:[],staff:[]});
+let db;try{db=JSON.parse(localStorage.getItem('mypump_db'))||fresh()}catch(e){db=fresh()}
+function save(){localStorage.setItem('mypump_db',JSON.stringify(db));render()}
+function num(v){return Number(v)||0}function money(v){return 'Rs '+num(v).toLocaleString('en-PK',{maximumFractionDigits:2})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function tab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id))}
+$('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)});
+function init(){
+['saleDate','expenseDate','salaryDate','fromDate','toDate'].forEach(id=>$(id).value=today());
+$('nozzle').innerHTML=db.settings.map((s,i)=>`<option value="${i}">Nozzle ${i+1} — ${esc(s.fuel)}</option>`).join('');
+$('nozzle').addEventListener('change',()=>{$('rate').value=db.settings[num($('nozzle').value)].rate});
+$('rate').value=db.settings[0].rate;
+['opening','closing','rate'].forEach(id=>$(id).addEventListener('input',calcSale));
+}
+function calcSale(){let l=num($('closing').value)-num($('opening').value);$('litres').value=l>=0?l.toFixed(3):'Invalid readings';$('salePreview').textContent=l>=0?`Sale amount: ${money(l*num($('rate').value))}`:'Closing reading must not be less than opening reading.'}
+$('saveSale').onclick=()=>{let i=num($('nozzle').value),o=num($('opening').value),c=num($('closing').value),r=num($('rate').value);if(! $('saleDate').value||c<o||c===0||r<=0){alert('Please enter a valid date, readings and rate (rate must be greater than zero).');return}db.sales.push({date:$('saleDate').value,nozzle:i+1,fuel:db.settings[i].fuel,opening:o,closing:c,litres:c-o,rate:r,amount:(c-o)*r,note:$('saleNote').value});save();$('opening').value='';$('closing').value='';$('saleNote').value='';calcSale();alert('Nozzle sale saved.')};
+$('saveStock').onclick=()=>{let opening=num($('stockOpening').value),inc=num($('stockIn').value),closing=num($('stockClosing').value);if(!$('stockClosing').value||closing<0){alert('Enter a valid physical closing stock.');return}db.stocks.push({date:today(),fuel:$('stockFuel').value,opening,in:inc,closing,note:$('stockNote').value});save();alert('Stock record saved.')};
+$('saveCredit').onclick=()=>{let name=$('custName').value.trim(),amount=num($('creditAmount').value);if(!name||amount<=0){alert('Enter customer name and amount.');return}db.credits.push({date:today(),name,type:$('creditType').value,amount,note:$('creditNote').value});save();$('creditAmount').value='';$('creditNote').value='';alert('Ledger entry saved.')};
+$('saveExpense').onclick=()=>{let amount=num($('expenseAmount').value);if(amount<=0){alert('Enter a valid amount.');return}db.expenses.push({date:$('expenseDate').value,category:$('expenseCategory').value,amount,note:$('expenseNote').value});save();$('expenseAmount').value='';$('expenseNote').value='';alert('Expense saved.')};
+$('saveStaff').onclick=()=>{let name=$('staffName').value.trim(),salary=num($('staffSalary').value),paid=num($('salaryPaid').value);if(!name){alert('Enter staff name.');return}let s=db.staff.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!s){s={name,salary,paid:0,payments:[]};db.staff.push(s)}s.salary=salary;if(paid>0){s.paid+=paid;s.payments.push({date:$('salaryDate').value,amount:paid});db.expenses.push({date:$('salaryDate').value,category:'Staff / wages',amount:paid,note:'Salary: '+name})}save();$('salaryPaid').value=0;alert('Staff record saved.')};
+function sum(a,k){return a.reduce((t,x)=>t+num(x[k]),0)}
+function render(){
+let t=today(),ss=db.sales.filter(x=>x.date===t),ee=db.expenses.filter(x=>x.date===t);
+$('mSale').textContent=money(sum(ss,'amount'));$('mLitres').textContent=sum(ss,'litres').toFixed(2)+' L';$('mExpense').textContent=money(sum(ee,'amount'));
+let bal={};db.credits.forEach(x=>bal[x.name]=(bal[x.name]||0)+(x.type==='udhar'?x.amount:-x.amount));$('mCredit').textContent=money(Object.values(bal).reduce((a,b)=>a+b,0));
+$('recent').innerHTML=ss.length?ss.slice(-5).reverse().map(x=>`<p>Nozzle ${x.nozzle} · ${x.litres.toFixed(2)} L · ${money(x.amount)}</p>`).join(''):'No entries for today.';
+$('saleRows').innerHTML=db.sales.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${x.nozzle} (${esc(x.fuel)})</td><td>${x.litres.toFixed(2)}</td><td>${money(x.amount)}</td></tr>`).join('');
+$('stockRows').innerHTML=db.stocks.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.fuel)}</td><td>${x.opening}</td><td>${x.in}</td><td>${x.closing}</td></tr>`).join('');
+$('petrolStock').textContent=latestStock('Petrol');$('dieselStock').textContent=latestStock('Diesel');
+$('creditRows').innerHTML=db.credits.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td>${x.type==='udhar'?'Udhar':'Payment'}</td><td>${money(x.amount)}</td></tr>`).join('');
+$('balances').innerHTML=Object.keys(bal).length?Object.entries(bal).map(([n,v])=>`<p>${esc(n)}: <b>${money(v)}</b></p>`).join(''):'No customer entries yet.';
+$('expenseRows').innerHTML=db.expenses.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.category)}</td><td>${esc(x.note)}</td><td>${money(x.amount)}</td></tr>`).join('');
+$('staffRows').innerHTML=db.staff.map(x=>`<tr><td>${esc(x.name)}</td><td>${money(x.salary)}</td><td>${money(x.paid)}</td><td>${esc(x.payments.at(-1)?.date||'—')}</td></tr>`).join('');
+$('nozzleSettings').innerHTML=db.settings.map((s,i)=>`<div class="card"><b>Nozzle ${i+1}</b><div class="row"><div><label>Fuel type</label><select id="fuel${i}"><option ${s.fuel==='Petrol'?'selected':''}>Petrol</option><option ${s.fuel==='Diesel'?'selected':''}>Diesel</option></select></div><div><label>Rate per litre (PKR)</label><input id="price${i}" type="number" min="0" step=".01" value="${s.rate}"></div></div></div>`).join('');
+}
+function latestStock(f){let x=db.stocks.filter(x=>x.fuel===f).at(-1);return x?x.closing.toFixed(2)+' L':'—'}
+$('saveSettings').onclick=()=>{db.settings=db.settings.map((s,i)=>({fuel:$('fuel'+i).value,rate:num($('price'+i).value)}));save();alert('Settings saved.')};
+$('runReport').onclick=()=>{let a=$('fromDate').value,b=$('toDate').value;if(!a||!b||a>b){alert('Choose a valid date range.');return}let s=db.sales.filter(x=>x.date>=a&&x.date<=b),e=db.expenses.filter(x=>x.date>=a&&x.date<=b),c=db.credits.filter(x=>x.date>=a&&x.date<=b);$('reportOut').innerHTML=`<b>${esc(a)} to ${esc(b)}</b><p>Fuel sales: ${money(sum(s,'amount'))}</p><p>Litres sold: ${sum(s,'litres').toFixed(2)} L</p><p>Expenses: ${money(sum(e,'amount'))}</p><p>New udhar: ${money(sum(c.filter(x=>x.type==='udhar'),'amount'))}</p><p>Payments received: ${money(sum(c.filter(x=>x.type==='payment'),'amount'))}</p><p><b>Sales minus recorded expenses: ${money(sum(s,'amount')-sum(e,'amount'))}</b></p>`};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='petrol-pump-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!d.settings||!d.sales||!d.credits)throw Error();if(confirm('Restore backup? Current app data will be replaced.')){db=d;save();alert('Backup restored.')}}catch(err){alert('Invalid backup file.')}e.target.value=''};
+$('clearBtn').onclick=()=>{if(confirm('Delete ALL saved pump data from this browser? Export a backup first.')){db=fresh();save();alert('App data deleted.')}};
+init();render();
+</script></body></html>
